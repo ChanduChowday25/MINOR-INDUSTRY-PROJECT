@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction Dashboard - AI Flu Forecast</title>
+    <style>
+        /* --- Global Styles --- */
+        body, html {
+            height: 100%;
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            display: flex;
+            align-items: flex-start; /* Align to top */
+            justify-content: center;
+            padding-top: 4rem; /* Add some space at the top */
+            padding-bottom: 4rem;
+            /* Allow scrolling for long reports */
+            height: auto;
+            min-height: 100%;
+        }
+
+        /* --- Content Card --- */
+        .content-box {
+            position: relative;
+            background: #ffffff;
+            padding: 2.5rem 3rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            max-width: 800px;
+            width: 90%;
+            min-height: 400px;
+            transform: scale(0.95);
+            opacity: 0;
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* --- Page Header --- */
+        h2 {
+            text-align: center;
+            color: #1e3a5f;
+            font-size: 2rem;
+            font-weight: 700;
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+        }
+        
+        .welcome-msg {
+            text-align: center;
+            color: #555;
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid #e0e6ec;
+            padding-bottom: 1.5rem;
+        }
+
+        .welcome-msg strong {
+            color: #2a5298;
+        }
+
+        /* --- Logout Link --- */
+        .logout-link {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            text-decoration: none;
+            color: #777;
+            font-weight: 500;
+        }
+        .logout-link:hover {
+            color: #1e3a5f;
+            text-decoration: underline;
+        }
+
+
+        /* --- Error Message --- */
+        .error {
+            background: #ffebee;
+            color: #c51162;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            font-weight: 500;
+        }
+
+        /* --- Upload Section --- */
+        .upload-section {
+            background-color: #f8faff;
+            border: 2px dashed #d0dfff;
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .upload-section h4 {
+            margin-top: 0;
+            color: #1e3a5f;
+        }
+
+        /* --- Custom File Input --- */
+        .file-input-hidden {
+            display: none; /* Hide the ugly default input */
+        }
+        
+        .file-input-label {
+            background-color: #f0f4f8;
+            color: #1e3a5f;
+            border: 2px solid #e0e6ec;
+            padding: 0.7rem 1.2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+        .file-input-label:hover {
+            background-color: #e0e6ec;
+        }
+
+        #file-name {
+            margin-left: 1rem;
+            color: #555;
+            font-style: italic;
+        }
+
+        /* --- Submit Button --- */
+        .btn {
+            padding: 0.9rem 1.5rem;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 1.1rem;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 1.5rem;
+        }
+        
+        .btn-primary {
+            background-color: #2a5298;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #1e3a5f;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        /* --- Loading Spinner --- */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            z-index: 10;
+        }
+        .spinner {
+            border: 6px solid #f3f3f3;
+            border-top: 6px solid #2a5298;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        .loading-overlay p {
+            margin-top: 1rem;
+            font-weight: 600;
+            color: #1e3a5f;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* --- Results Section --- */
+        .results-section {
+            margin-top: 2.5rem;
+        }
+        
+        .section-title {
+            text-align: left;
+            color: #1e3a5f;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-top: 2.5rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #2a5298;
+            padding-bottom: 0.5rem;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        .results-table th, .results-table td {
+            padding: 0.9rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e0e6ec;
+        }
+        .results-table thead {
+            background-color: #f8faff;
+            color: #1e3a5f;
+            font-weight: 600;
+        }
+        .results-table tbody tr:hover {
+            background-color: #fcfdff;
+        }
+        .results-table td:nth-child(2) {
+            color: #a10d0d; /* Red for Cold */
+            font-weight: 500;
+        }
+        .results-table td:nth-child(3) {
+            color: #3e1cb7; /* Blue for Flu */
+            font-weight: 500;
+        }
+        .results-table td:nth-child(4) {
+            color: #333;
+            font-weight: 400;
+            font-size: 0.9rem;
+        }
+
+        /* --- Metrics Section --- */
+        .metrics-container {
+            display: flex;
+            /* Use 'flex-start' to align remaining boxes */
+            justify-content: flex-start;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap; 
+        }
+        .metric-box {
+            flex: 1;
+            min-width: 200px;
+            max-width: 350px; /* Added max-width */
+            background: #f8faff;
+            border: 1px solid #e0e6ec;
+            border-radius: 8px;
+            padding: 1.25rem;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .metric-box strong {
+            display: block;
+            color: #1e3a5f;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .metric-box p {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #2a5298;
+            margin: 0;
+        }
+        .metric-box small {
+            font-size: 0.8rem;
+            color: #555;
+            margin-top: 4px;
+            display: block;
+        }
+
+        /* --- Insights Section --- */
+        .insights-container {
+            background: #f8faff;
+            border-radius: 8px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid #e0e6ec;
+        }
+        .insights-container h3 {
+            color: #1e3a5f;
+            font-size: 1.2rem;
+            margin-top: 0;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #d0dfff;
+        }
+        .insights-container h3:last-of-type {
+             margin-top: 1.5rem; /* Add space between insights */
+        }
+        .insights-container p {
+            color: #333;
+            font-size: 1rem;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="loading-overlay" class="loading-overlay" style="display: none;">
+        <div class="spinner"></div>
+        <p>Training AI Model... Please wait, this may take several minutes.</p>
+    </div>
+
+    <div class="content-box">
+        <a href="/logout" class="logout-link">Logout</a>
+
+        <h2>Prediction Dashboard</h2>
+        <p class="welcome-msg">
+            Welcome, <strong>{{ session.username }}</strong>!
+        </p>
+
+        {% if error %}
+            <p class="error">{{ error }}</p>
+        {% endif %}
+        
+        <div class="upload-section">
+            <h4>Upload Your Dataset</h4>
+            <p style="color: #555; margin-top: -10px; margin-bottom: 20px;">Please upload the Australia Dataset CSV file.</p>
+            <form method="POST" enctype="multipart/form-data">
+                
+                <input type="file" name="file" id="file-upload" class="file-input-hidden" accept=".csv" required>
+                
+                <label for="file-upload" class="file-input-label">Choose CSV File</label>
+                
+                <span id="file-name">No file selected</span>
+                
+                <button type="submit" class="btn btn-primary">Upload and Predict</button>
+            </form>
+        </div>
+        
+        {% if report %}
+
+            <h2 class="section-title">Model Performance</h2>
+            <div class="metrics-container">
+                <div class="metric-box">
+                    <strong>MSE (Mean Squared Error)</strong>
+                    <p>{{ report.metrics.mse }}</p>
+                    <small>Lower is better</small>
+                </div>
+                <div class="metric-box">
+                    <strong>RMSE (Root Mean Squared Error)</strong>
+                    <p>{{ report.metrics.rmse }}</p>
+                    <small>Lower is better</small>
+                </div>
+                
+                <!-- === ACCURACY BOX REMOVED PER YOUR REQUEST === -->
+                
+            </div>
+    
+            <h2 class="section-title">Pharma Production & Marketing Insights</h2>
+            <div class="insights-container">
+                <h3>Production Recommendation</h3>
+                <p>{{ report.production_insight }}</p>
+                
+                <h3>Marketing Recommendation</h3>
+                <p>{{ report.marketing_insight }}</p>
+            </div>
+            
+            <!-- ====================================================== -->
+            <!-- === MODIFIED FORECAST TABLE === -->
+            <!-- ====================================================== -->
+            <div class="results-section">
+                <!-- Changed title to reflect weekly forecast -->
+                <h2 class="section-title">6-Month Detailed Forecast (Weekly)</h2>
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <!-- Changed header from Month to Week Ending -->
+                            <th>Week Ending</th>
+                            <th>Cold Percentage</th>
+                            <th>Flu Percentage</th>
+                            <!-- This recommendation is now the "Supply Value" -->
+                            <th>Recommendation</th> 
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Changed loop variable from month_data to week_data -->
+                        {% for week_data in report.detailed_forecast %}
+                        <tr>
+                            <!-- Changed variable from month to week_ending -->
+                            <td>{{ week_data.week_ending }}</td>
+                            <td>{{ week_data.cold_percentage }}%</td>
+                            <td>{{ week_data.flu_percentage }}%</td>
+                            <td>{{ week_data.recommendation }}</td> 
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <!-- ====================================================== -->
+            <!-- === END OF MODIFIED TABLE === -->
+            <!-- ====================================================== -->
+
+        {% endif %}
+        
+    </div>
+
+    <script>
+        // Script to show the loading spinner on form submit
+        document.querySelector('form').addEventListener('submit', function() {
+            document.getElementById('loading-overlay').style.display = 'flex';
+        });
+
+        // Script to show the selected file name
+        document.getElementById('file-upload').addEventListener('change', function() {
+            var fileName = this.files[0] ? this.files[0].name : 'No file selected';
+            document.getElementById('file-name').textContent = fileName;
+        });
+    </script>
+
+</body>
+</html>
+
